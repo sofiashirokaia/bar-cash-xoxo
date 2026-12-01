@@ -21,6 +21,13 @@ nav{display:flex;gap:6px;padding:12px 18px 0;max-width:1500px;margin:auto}.tab{b
 .tech-shell h2{text-align:center;margin:0 0 8px;color:#382630}
 .tech-intro{text-align:center;color:#55464c;margin:0 0 18px}
 .tech-modebar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.tech-filter{background:#f3eff0;border:1px solid #c5aab3;border-radius:12px;padding:14px;margin:14px 0}
+.tech-filter h3{margin:0 0 5px;color:#382630}
+.tech-filter p{margin:0 0 10px;color:#55464c}
+.tech-filter-option{display:flex;align-items:center;gap:10px;background:#ded9db;border:1px solid #c4b8bc;border-radius:9px;padding:10px;margin:7px 0;cursor:pointer}
+.tech-filter-option input{accent-color:#b86f87;width:18px;height:18px}
+.tech-filter-option small{margin-left:auto;color:#725b65}
+
 .tech-btn{background:#e8a2b5;color:#20191c;border:2px solid #5b414b;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer}
 .tech-btn.secondary{background:#c9c4c6}
 .tech-btn:disabled{opacity:.55;cursor:not-allowed}
@@ -277,10 +284,25 @@ const techQuestions=[
 {q:"Что из перечисленного относится к этапу после закрытия?",a:["Пополнить расходники на следующий день","Промыть группу и холдер","Убрать выпечку, снеки и списание из холодильника; протереть витрину без разводов; убрать продукты и расходники по местам","Проверить сроки годности на полках"],c:2,e:"После закрытия убирают выпечку, снеки и списание из холодильника, протирают витрину без разводов и раскладывают продукты и расходники."},
 {q:"В какой очередности выполняют закрытие кассы и подготовку точки?",a:["Сначала закрывают кассу, затем убирают бар","Кассу закрывают в последнюю очередь","Кассу закрывают до уборки оборудования","Порядок не имеет значения"],c:1,e:"В мануале отдельно указано: кассу закрывают в последнюю очередь."}
 ];
+const techCategories=["Кофемолки","Кофемашины","Весы","Документы и заказы","Остальное оборудование"];
+const techCategoryByIndex=[
+"Кофемолки","Кофемолки","Весы","Кофемолки","Документы и заказы",
+"Кофемолки","Кофемолки","Кофемолки","Кофемолки","Кофемолки",
+"Кофемолки","Остальное оборудование","Кофемолки","Кофемолки","Весы",
+"Остальное оборудование","Остальное оборудование","Остальное оборудование","Остальное оборудование","Кофемашины",
+"Кофемашины","Остальное оборудование","Документы и заказы","Документы и заказы","Документы и заказы",
+"Документы и заказы","Документы и заказы","Документы и заказы","Документы и заказы","Документы и заказы",
+"Документы и заказы","Документы и заказы","Кофемашины","Остальное оборудование","Документы и заказы"
+];
+techQuestions.forEach((q,i)=>q.category=techCategoryByIndex[i]);
+let techSelectedCategories=["Кофемолки"];
+
 let techMode="choose",techRun=[];
 function openTech(){switchScreen("tech");renderTechHome();const el=$("tech");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
-function renderTechHome(){const host=$("techquiz");if(!host)return;host.innerHTML='<div class="tech-modebar"><button class="tech-btn" onclick="startTech(&quot;study&quot;)">Обучение</button><button class="tech-btn" onclick="startTech(&quot;exam&quot;)">Аттестация</button></div><div class="tech-result"><b>35 вопросов · проходной балл 80%</b><p>В обучении объяснение появляется после каждого ответа. В аттестации результат и правильные ответы открываются только после завершения.</p></div>'}
-function startTech(mode){techMode=mode;techRun=techQuestions.map((q)=>{const opts=q.a.map((v,i)=>({v,ok:i===q.c}));for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}return {...q,a:opts.map(o=>o.v),c:opts.findIndex(o=>o.ok)}});for(let i=techRun.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[techRun[i],techRun[j]]=[techRun[j],techRun[i]]}renderTechQuiz()}
+function renderTechHome(){const host=$("techquiz");if(!host)return;host.innerHTML='<div class="tech-modebar"><button class="tech-btn" onclick="startTech(&quot;study&quot;)">Обучение</button><button class="tech-btn" onclick="startTech(&quot;exam&quot;)">Аттестация</button></div><div class="tech-result"><b>35 вопросов · проходной балл 80%</b><p>В обучении можно выбрать несколько тем. В аттестации доступны все вопросы.</p></div><div class="tech-filter"><h3>Темы для обучения</h3><p>Выбери одну или несколько категорий:</p>'+techCategories.map(cat=>'<label class="tech-filter-option"><input type="checkbox" '+(techSelectedCategories.includes(cat)?'checked':'')+' onchange="toggleTechCategory(\''+cat+'\',this.checked)"><span>'+cat+'</span><small>'+techQuestions.filter(q=>q.category===cat).length+' вопросов</small></label>').join('')+'</div>'}
+function toggleTechCategory(cat,checked){if(checked){if(!techSelectedCategories.includes(cat))techSelectedCategories.push(cat)}else{techSelectedCategories=techSelectedCategories.filter(x=>x!==cat)}}
+
+function startTech(mode){techMode=mode;const source=mode==="study"?techQuestions.filter(q=>techSelectedCategories.includes(q.category)):techQuestions;if(!source.length){alert("Выбери хотя бы одну тему для обучения.");return}techRun=source.map((q)=>{const opts=q.a.map((v,i)=>({v,ok:i===q.c}));for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}return {...q,a:opts.map(o=>o.v),c:opts.findIndex(o=>o.ok)}});for(let i=techRun.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[techRun[i],techRun[j]]=[techRun[j],techRun[i]]}renderTechQuiz()}
 function renderTechQuiz(){const host=$("techquiz");if(!host)return;host.innerHTML='<div class="tech-modebar"><b>'+(techMode==="study"?"Режим обучения":"Режим аттестации")+'</b><button class="tech-btn secondary" onclick="renderTechHome()">К выбору режима</button></div><div class="tech-progress"><span id="techprogress"></span></div>'+techRun.map((q,i)=>'<div class="tech-question"><div class="tech-section-label">Вопрос '+(i+1)+' из '+techRun.length+'</div><h3>'+q.q+'</h3>'+q.a.map((a,j)=>'<label class="tech-option"><input type="radio" name="tech'+i+'" value="'+j+'" onchange="techAnswer('+i+','+j+')">'+String.fromCharCode(1040+j)+'. '+a+'</label>').join("")+'<div class="tech-feedback" id="techfeedback'+i+'" style="display:none"></div></div>').join("")+'<div class="tech-modebar"><button class="tech-btn" id="techfinish" onclick="finishTech()" disabled>'+(techMode==="study"?"Завершить обучение":"Завершить аттестацию")+'</button></div><div id="techresult"></div>'}
 function techAnswer(i,j){const q=techRun[i],box=$("techfeedback"+i);if(techMode==="study"){box.style.display="block";box.className="tech-feedback "+(j===q.c?"correct":"wrong");box.textContent=(j===q.c?"Верно. ":"Неверно. Правильный ответ: "+q.a[q.c]+". ")+q.e}const answered=techRun.filter((q,k)=>document.querySelector('input[name="tech'+k+'"]:checked')).length;$("techprogress").style.width=(answered/techRun.length*100)+"%";$("techfinish").disabled=answered!==techRun.length}
 function finishTech(){let score=0;techRun.forEach((q,i)=>{const selected=document.querySelector('input[name="tech'+i+'"]:checked');const box=$("techfeedback"+i);if(Number(selected.value)===q.c)score++;if(techMode==="exam"){box.style.display="block";box.className="tech-feedback "+(Number(selected.value)===q.c?"correct":"wrong");box.textContent=(Number(selected.value)===q.c?"Верно. ":"Неверно. Правильный ответ: "+q.a[q.c]+". ")+q.e}});const pass=Math.ceil(techRun.length*.8);const result=$("techresult");result.innerHTML='<div class="tech-result"><h3>Результат: '+score+' из '+techRun.length+'</h3><p>Проходной балл: '+pass+' из '+techRun.length+' (80%).</p><b>'+(score>=pass?"Аттестация сдана!":"Пока не зачёт. Повтори материал и попробуй ещё раз.")+'</b><div class="tech-modebar"><button class="tech-btn" onclick="startTech(\''+techMode+'\')">Пройти ещё раз</button><button class="tech-btn secondary" onclick="renderTechHome()">К выбору режима</button></div></div>';$("techfinish").disabled=true;hostLockTech()}
